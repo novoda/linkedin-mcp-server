@@ -632,3 +632,45 @@ class TestTheExplicitCommandsStayUnguarded:
 
         assert caught.value.code == 0
         assert "superseded_by" not in seen, seen
+
+
+async def test_explicit_sales_login_waits_before_export(
+    isolate_profile_dir, monkeypatch
+):
+    config = AppConfig()
+    config.server.sales_navigator_enabled = True
+    config.server.login = True
+    browser = _make_browser(export_cookies=True)
+    browser.page.is_closed.return_value = False
+    _patch_login_deps(monkeypatch, browser_factory=_factory(browser), config=config)
+
+    async def ready(*args, **kwargs):
+        browser.export_cookies.assert_not_awaited()
+        assert (
+            browser.page.goto.await_args.args[0]
+            == "https://www.linkedin.com/sales/home"
+        )
+
+    browser.page.wait_for_function = AsyncMock(side_effect=ready)
+    assert await interactive_login(isolate_profile_dir)
+    browser.page.wait_for_function.assert_awaited_once()
+    browser.export_cookies.assert_awaited_once()
+
+
+async def test_sales_timeout_keeps_previous_session(isolate_profile_dir, monkeypatch):
+    from linkedin_mcp_server.core.exceptions import AuthenticationError
+
+    generation = _write_session(isolate_profile_dir)
+    config = AppConfig()
+    config.server.sales_navigator_enabled = True
+    config.server.login = True
+    browser = _make_browser(export_cookies=True)
+    browser.page.is_closed.return_value = False
+    browser.page.wait_for_function = AsyncMock(side_effect=TimeoutError)
+    _patch_login_deps(monkeypatch, browser_factory=_factory(browser), config=config)
+    with pytest.raises(AuthenticationError, match="Sales Navigator"):
+        await interactive_login(isolate_profile_dir)
+    browser.export_cookies.assert_not_awaited()
+    state = load_source_state(isolate_profile_dir)
+    assert state is not None and state.login_generation == generation
+    assert portable_cookie_path(isolate_profile_dir).read_text() == '["previous"]'

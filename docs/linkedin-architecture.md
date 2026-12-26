@@ -37,6 +37,10 @@ a page-owning collaborator.
 | `person` | `PersonReader` | `page-owning` |
 | `posts` | `PostSearch` | `page-owning` |
 | `profile_page` | `MessageTarget`, `MessageTargetResolution`, `ProfilePageReader`, `ReadMessageTarget` | `browser-free` |
+| `sales` | `SalesNavigator` | `page-owning` |
+| `sales_activity` | `ActivityType`, `classify_activity()` | `browser-free` |
+| `sales_inmail` | `SalesInMail`, `inmail_text()` | `browser-free` |
+| `sales_urls` | `SALES_ROOT`, `SalesKind`, `SalesSearch`, `activity_target()`, `sales_entity()`, `sales_search()` | `browser-free` |
 | `search_urls` | `CONTENT_DATE_POSTED_MAP`, `CONTENT_SORT_BY_MAP`, `CONTENT_TYPE_MAP`, `EXPERIENCE_LEVEL_MAP`, `JOB_DATE_POSTED_MAP`, `JOB_TYPE_MAP`, `NETWORK_TOKENS`, `SORT_BY_MAP`, `WORK_TYPE_MAP`, `build_company_search_url()`, `build_content_search_url()`, `build_job_search_url()`, `build_people_search_url()` | `browser-free` |
 | `session` | `NAV_DELAY`, `PageSession` | `page-owning` |
 | `text` | `CONVERSATION_ACTIONS_EN_US`, `ConversationActionTextTable`, `DETAIL_CAPTURE_EN_US`, `DetailCaptureTextTable`, `JOB_APPLY_EN_US`, `JOB_POSTING_EN_US`, `JOB_SAVE_EN_US`, `JOB_SEARCH_EN_US`, `JOB_TRACKER_EN_US`, `JobApplyTextTable`, `JobPostingTextTable`, `JobSaveTextTable`, `JobSearchTextTable`, `JobTrackerTextTable`, `SIDEBAR_CHROME_EN`, `SidebarChromeTable`, `filter_linkedin_noise_lines()`, `strip_conversation_chrome()`, `strip_linkedin_noise()`, `truncate_linkedin_noise()` | `browser-free` |
@@ -65,6 +69,10 @@ a page-owning collaborator.
 - `person` -> `capture`, `contracts`, `fields`, `identifiers`, `link_metadata`, `navigation`, `profile_page`, `search_urls`, `session`, `text`
 - `posts` -> `capture`, `contracts`, `link_metadata`, `search_urls`, `session`
 - `profile_page` -> `session`
+- `sales` -> `contracts`, `navigation`, `sales_activity`, `sales_urls`, `session`
+- `sales_activity` -> _(none)_
+- `sales_inmail` -> `contracts`, `sales`, `sales_urls`
+- `sales_urls` -> _(none)_
 - `search_urls` -> `contracts`
 - `session` -> _(none)_
 - `text` -> _(none)_

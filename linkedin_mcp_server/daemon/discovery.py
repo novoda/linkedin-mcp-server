@@ -379,7 +379,12 @@ def daemon_would_be_used(config: AppConfig) -> bool:
 
 
 def _daemon_would_be_used(config: AppConfig) -> bool:
-    if not config.server.daemon_enabled:
+    # A shared owner may have been started without the optional Sales tools.
+    if (
+        config.server.sales_navigator_enabled
+        or config.server.browser_engine == "lightpanda"
+        or not config.server.daemon_enabled
+    ):
         return False
     # An explicit HTTP bind is already one server for many clients, so there is
     # nothing for a daemon to deduplicate. Settle that before container policy:

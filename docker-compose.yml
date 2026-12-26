@@ -5,6 +5,7 @@ services:
       - ~/.linkedin-mcp:/home/pwuser/.linkedin-mcp
     environment:
       - LOG_LEVEL=WARNING
+      - SALES_NAVIGATOR_ENABLED
       # Optional browser proxy, passed through from the host environment or an
       # .env file. For a relay on the host use host.docker.internal, not
       # 127.0.0.1, which inside the container is the container itself.

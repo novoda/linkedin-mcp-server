@@ -3631,3 +3631,129 @@ def test_a_list_argument_reads_the_same_as_its_json_string(
             assert native == encoded, (tool_name, field, values)
 
     asyncio.run(check())
+
+
+class TestSalesTools:
+    names = {
+        "search_sales_leads",
+        "search_sales_accounts",
+        "get_sales_lead",
+        "get_sales_alerts",
+        "get_sales_activity",
+        "get_inmail_credits",
+        "send_inmail",
+    }
+
+    async def test_opt_in_and_write_annotation(self, monkeypatch):
+        from linkedin_mcp_server.config import get_config
+        from linkedin_mcp_server.server import create_mcp_server
+        from linkedin_mcp_server.daemon.discovery import daemon_would_be_used
+
+        config = get_config()
+        monkeypatch.setattr(config.server, "sales_navigator_enabled", False)
+        previous = {t.name for t in await create_mcp_server().list_tools()}
+        assert not previous & self.names
+        monkeypatch.setattr(config.server, "sales_navigator_enabled", True)
+        monkeypatch.setattr(config.server, "daemon_enabled", True)
+        assert not daemon_would_be_used(config)
+        tools = {t.name: t for t in await create_mcp_server().list_tools()}
+        assert set(tools) == previous | self.names
+        for name in self.names:
+            annotations = tools[name].annotations
+            assert annotations and annotations.read_only_hint == (name != "send_inmail")
+
+    @pytest.mark.parametrize(
+        "name,arguments",
+        [
+            ("get_sales_activity", {"entity_url": "https://example.org/sales/lead/A"}),
+            ("search_sales_leads", {}),
+            (
+                "search_sales_leads",
+                {"keywords": "a", "search_url": "/sales/search/people?query=a"},
+            ),
+            ("search_sales_accounts", {"search_url": "/sales/search/people?query=x"}),
+            ("get_sales_lead", {"lead_url": "https://evil.test/sales/lead/1"}),
+            (
+                "send_inmail",
+                {
+                    "lead_url": "/sales/lead/ABC",
+                    "subject": "a\nb",
+                    "message": "abc",
+                    "confirm_send": True,
+                },
+            ),
+        ],
+    )
+    async def test_invalid_input_before_browser(self, name, arguments, monkeypatch):
+        from linkedin_mcp_server.tools import sales
+
+        server = FastMCP()
+        sales.register_sales_tools(server)
+        ready = AsyncMock()
+        monkeypatch.setattr(sales, "get_ready_page", ready)
+        fn = await get_tool_fn(server, name)
+        with pytest.raises(CodedToolError) as err:
+            await fn(ctx=MagicMock(), **arguments)
+        assert err.value.code == ErrorCode.INVALID_ARGUMENT
+        ready.assert_not_awaited()
+
+    async def test_mcp_limits_and_preview(self, monkeypatch):
+        from fastmcp import Client
+        from linkedin_mcp_server.tools import sales
+
+        server = FastMCP()
+        sales.register_sales_tools(server)
+        ready = AsyncMock()
+        monkeypatch.setattr(sales, "get_ready_page", ready)
+        send = AsyncMock(return_value={"status": "preview"})
+        monkeypatch.setattr(sales.SalesInMail, "send", send)
+        args = {"lead_url": "/sales/lead/ABC", "subject": "Test", "message": "Hi"}
+        async with Client(server) as client:
+            for name, invalid in [
+                ("get_sales_alerts", {"limit": 51}),
+                ("search_sales_leads", {"keywords": "x", "page": 0}),
+                ("search_sales_accounts", {"keywords": "abc", "max_pages": 6}),
+                ("send_inmail", {**args, "confirm_send": "true"}),
+            ]:
+                result = await client.call_tool(name, invalid, raise_on_error=False)
+                assert result.is_error
+            ready.assert_not_awaited()
+            await client.call_tool("send_inmail", args)
+            send.assert_awaited_once_with(
+                "https://www.linkedin.com/sales/lead/ABC", "Test", "Hi", False
+            )
+
+    @pytest.mark.parametrize(
+        "name,args,method",
+        [
+            ("get_sales_activity", {"entity_url": "/sales/company/12"}, "activity"),
+            ("get_sales_lead", {"lead_url": "/sales/lead/A"}, "lead"),
+            ("get_sales_alerts", {"scope": "lead", "limit": 5}, "alerts"),
+            ("get_inmail_credits", {}, "credits"),
+            ("search_sales_leads", {"keywords": "test", "page": 4}, "search"),
+            ("search_sales_accounts", {"keywords": "test", "page": 4}, "search"),
+        ],
+    )
+    async def test_sales_read_boundary(self, name, args, method, monkeypatch):
+        from linkedin_mcp_server.tools import sales
+
+        server = FastMCP()
+        sales.register_sales_tools(server)
+        ready = AsyncMock()
+        monkeypatch.setattr(sales, "get_ready_page", ready)
+        read = AsyncMock(return_value={"sections": {"example": "sample"}})
+        monkeypatch.setattr(
+            sales.SalesInMail if method == "credits" else sales.SalesNavigator,
+            method,
+            read,
+        )
+        ctx = MagicMock()
+        result = await (await get_tool_fn(server, name))(ctx=ctx, **args)
+        ready.assert_awaited_once_with(ctx, tool_name=name)
+        assert result == {"sections": {"example": "sample"}}
+        if method == "search":
+            assert read.await_args is not None
+            assert read.await_args.args[0].page == 4
+            assert read.await_args.args[0].kind == (
+                "lead" if name == "search_sales_leads" else "account"
+            )

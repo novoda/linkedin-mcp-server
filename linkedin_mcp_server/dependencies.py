@@ -7,7 +7,9 @@ from collections.abc import Awaitable, Callable
 from typing import NoReturn
 
 from fastmcp import Context
+from patchright.async_api import Page
 
+from linkedin_mcp_server import lightpanda
 from linkedin_mcp_server.bootstrap import (
     RuntimePolicy,
     current_login_generation,
@@ -27,7 +29,11 @@ from linkedin_mcp_server.drivers.browser import (
     ensure_authenticated,
     get_or_create_browser,
 )
-from linkedin_mcp_server.error_handler import raise_tool_error
+from linkedin_mcp_server.error_handler import (
+    CodedToolError,
+    ErrorCode,
+    raise_tool_error,
+)
 from linkedin_mcp_server.exceptions import (
     AuthStaleOnOwnerError,
     BrowserBinaryMissingError,
@@ -81,13 +87,19 @@ async def handle_auth_error(
 
     *nothing_ran_yet* says whether the tool had done any work before the failure,
     which decides whether a client may safely run the call again after signing in.
-    Only :func:`get_ready_extractor` can answer yes: boundary validation may run
+    Only :func:`get_ready_page` can answer yes: boundary validation may run
     first, but no tool work has started when it fails. :func:`tool_errors`, which
     catches the failure everywhere else in a tool, leaves it at the default,
     because by then the page read may be part done, and some tools send messages
     and connection requests. A new caller is non-replayable until someone says
     otherwise, which is the safe direction for a default to point.
     """
+    if lightpanda.enabled():
+        await lightpanda.session.close()
+        raise CodedToolError(
+            "Refresh LIGHTPANDA_COOKIE_FILE using a signed-in Chromium session.",
+            ErrorCode.AUTH_REQUIRED,
+        ) from error
     if get_runtime_policy() == RuntimePolicy.DOCKER:
         # Recorded and nothing else: the browser stays open and the session in
         # place until `open_login` reads this and retires it through
@@ -278,7 +290,14 @@ async def get_ready_extractor(
     tool_name: str,
 ) -> LinkedInExtractor:
     """Run bootstrap gating, then acquire an authenticated extractor."""
+    return LinkedInExtractor(await get_ready_page(ctx, tool_name=tool_name))
+
+
+async def get_ready_page(ctx: Context | None, *, tool_name: str) -> Page:
+    """Acquire the authenticated page shared by classic and Sales workflows."""
     try:
+        if lightpanda.enabled():
+            return await lightpanda.session.page()
         await ensure_tool_ready_or_raise(tool_name, ctx)
         browser = await get_or_create_browser()
         # Before the auth check, which reads only a flag the dead browser still
@@ -288,7 +307,7 @@ async def get_ready_extractor(
         if _browser_is_unusable(browser):
             browser = await _shut_down_unusable_browser(browser)
         await ensure_authenticated()
-        return LinkedInExtractor(browser.page)
+        return browser.page
     except AuthenticationError as e:
         # Boundary validation may run first, but no tool work has started here,
         # so the client may safely run the call again once it has signed in.

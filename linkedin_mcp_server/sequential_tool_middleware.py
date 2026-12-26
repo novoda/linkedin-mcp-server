@@ -112,6 +112,11 @@ class SequentialToolExecutionMiddleware(Middleware):
                 context,
                 message="Browser lock acquired, starting tool",
             )
+            if get_config().server.browser_engine == "lightpanda":
+                from linkedin_mcp_server.core.throttle import browser_call_record
+
+                with browser_call_record():
+                    return await call_next(context)
             return await self._run_owning_the_profile(context, call_next, tool_name)
 
     def _busy_because(self) -> str | None:

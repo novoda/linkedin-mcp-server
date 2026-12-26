@@ -2,10 +2,13 @@
 
 A Model Context Protocol (MCP) server that connects AI assistants to LinkedIn. Access profiles, companies, and job postings through a Docker container.
 
+For the experimental Lightpanda sidecar, follow the [separate Compose setup](https://github.com/novoda/linkedin-mcp-server/blob/main/docs/lightpanda.md) from a source checkout.
+
 > Independent open-source project. Not affiliated with LinkedIn or Microsoft. LinkedIn is a trademark of LinkedIn Corporation.
 
 ## Features
 
+- **Experimental Sales Navigator** — Set `SALES_NAVIGATOR_ENABLED=true` in a build from this checkout for paged lead and account searches, classified homepage alerts, lead and account activity, lead details, credit checks and InMail with explicit confirmation.
 - **Profile Access**: Get detailed LinkedIn profile information including experience, education, skills, projects, certifications, volunteering, and more
 - **Own Profile**: Fetch the authenticated user's own profile to give agents self-context
 - **Profile Connections**: Send connection requests or accept incoming ones, with optional notes

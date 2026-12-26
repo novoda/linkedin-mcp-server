@@ -847,22 +847,23 @@ def main(argv: Sequence[str] | None = None) -> None:
     logger.info(f"LinkedIn MCP Server v{version}")
 
     try:
-        configure_browser_environment()
+        if config.server.browser_engine == "chromium":
+            configure_browser_environment()
 
-        # Establish, once, that this process may move and delete what
-        # USER_DATA_DIR names. Before everything: the logout below deletes the
-        # whole auth root, bootstrap downloads a browser into it, and daemon
-        # election spawns an owner that would repeat this check anyway. Against
-        # the *configured* root only — a derived runtime profile has its own
-        # nested auth root, and claiming that one would protect the wrong
-        # directory while looking like protection.
-        #
-        # Read off the validated config already in hand rather than reaching
-        # through `get_source_profile_dir()` to process-global state.
-        ensure_profile_claim(
-            Path(config.browser.user_data_dir),
-            claim_anyway=config.server.claim_profile_root,
-        )
+            # Establish, once, that this process may move and delete what
+            # USER_DATA_DIR names. Before everything: the logout below deletes the
+            # whole auth root, bootstrap downloads a browser into it, and daemon
+            # election spawns an owner that would repeat this check anyway. Against
+            # the *configured* root only — a derived runtime profile has its own
+            # nested auth root, and claiming that one would protect the wrong
+            # directory while looking like protection.
+            #
+            # Read off the validated config already in hand rather than reaching
+            # through `get_source_profile_dir()` to process-global state.
+            ensure_profile_claim(
+                Path(config.browser.user_data_dir),
+                claim_anyway=config.server.claim_profile_root,
+            )
 
         # Set headless mode from config
         set_headless(config.browser.headless)

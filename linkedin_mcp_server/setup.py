@@ -26,6 +26,7 @@ from linkedin_mcp_server.core import (
 )
 from linkedin_mcp_server import login_view
 from linkedin_mcp_server.core.auth import PeerSignedInError
+from linkedin_mcp_server.core.exceptions import AuthenticationError
 from linkedin_mcp_server.exceptions import BrowserBusyError
 from linkedin_mcp_server.login_attempt import PendingLogin, open_pending_login, promote
 from linkedin_mcp_server.login_viewer import LoginViewer, VIEWER_WALL_SECONDS
@@ -246,6 +247,7 @@ async def _login_into_fresh_profile(
             login_timeout_ms,
             stop_when=stop_when,
             viewer=viewer,
+            sales_login=config.server.login and config.server.sales_navigator_enabled,
         )
         if not result:
             failure = RuntimeError("login did not produce a portable session")
@@ -270,6 +272,36 @@ async def _login_into_fresh_profile(
                 print(f"   Warning: viewer teardown failed: {teardown_error}")
 
 
+_SALES_HOME_READY = """() => {
+    if (location.origin !== 'https://www.linkedin.com' ||
+        !['/sales/home','/sales/home/'].includes(location.pathname) ||
+        document.querySelector('input[type="password"]')) return false;
+    const links = new Set();
+    for (const a of document.querySelectorAll('a[href]')) {
+        if (a.origin !== location.origin || !a.getClientRects().length) continue;
+        const route = a.pathname.split('/')[2];
+        if (a.pathname.startsWith('/sales/') &&
+            ['inbox','search','lists','lead','company'].includes(route)) links.add(route);
+    }
+    return links.size >= 2;
+}"""
+
+
+async def _complete_sales_login(browser: BrowserManager) -> None:
+    """Keep the attempt open until Sales home renders authenticated navigation."""
+    print(
+        "   Complete Sales Navigator sign-in in this tab and return to Sales home.",
+        flush=True,
+    )
+    page = browser.page
+    if page.is_closed():
+        page = await browser.context.new_page()
+    await goto_reporting_proxy_errors(
+        page, "https://www.linkedin.com/sales/home", wait_until="domcontentloaded"
+    )
+    await page.wait_for_function(_SALES_HOME_READY, timeout=0, polling=500)
+
+
 async def _run_login(
     manager: BrowserManager,
     cookie_path: Path,
@@ -277,6 +309,7 @@ async def _run_login(
     *,
     stop_when: Callable[[], bool] | None = None,
     viewer: LoginViewer | None = None,
+    sales_login: bool = False,
 ) -> bool:
     # The sign-in view borrows the browser only inside this `async with`, so
     # the manager's teardown never starts while a view can still read or type
@@ -303,9 +336,23 @@ async def _run_login(
 
             # Wait for manual login completion. The budget comes from
             # LOGIN_TIMEOUT (config.browser.login_timeout_seconds); 0 = unlimited.
+            started = asyncio.get_running_loop().time()
             await wait_for_manual_login(
                 browser.page, timeout=login_timeout_ms, stop_when=stop_when
             )
+
+            if sales_login:
+                deadline = (
+                    started + login_timeout_ms / 1000 if login_timeout_ms else None
+                )
+                try:
+                    async with asyncio.timeout_at(deadline):
+                        await _complete_sales_login(browser)
+                except TimeoutError:
+                    raise AuthenticationError(
+                        "Sales Navigator home did not become ready before LOGIN_TIMEOUT. "
+                        "The previous session was retained."
+                    ) from None
 
             # Wait for persistent context to flush cookies to disk
             await asyncio.sleep(2)

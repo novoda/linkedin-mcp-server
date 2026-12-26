@@ -434,6 +434,10 @@ class ServerConfig:
     """MCP server configuration."""
 
     transport: Literal["stdio", "streamable-http"] = "stdio"
+    sales_navigator_enabled: bool = False
+    browser_engine: str = "chromium"
+    lightpanda_cdp_url: str = field(default="ws://127.0.0.1:9222", repr=False)
+    lightpanda_cookie_file: str | None = None
     transport_explicitly_set: bool = False
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "WARNING"
     login: bool = False
@@ -517,6 +521,42 @@ class AppConfig:
         """Validate all configuration values. Call after modifying config."""
         self.browser.validate()
         self.server.validate()
+        server = self.server
+        if server.browser_engine not in ("chromium", "lightpanda"):
+            raise ConfigurationError("BROWSER_ENGINE must be chromium or lightpanda")
+        if server.browser_engine == "lightpanda":
+            try:
+                endpoint = urlsplit(server.lightpanda_cdp_url)
+                valid = (
+                    endpoint.scheme == "ws"
+                    and endpoint.hostname in ("127.0.0.1", "::1", "localhost")
+                    and endpoint.port
+                    and endpoint.username is None
+                    and endpoint.path in ("", "/")
+                    and not endpoint.query
+                    and not endpoint.fragment
+                )
+            except ValueError:
+                valid = False
+            if not valid:
+                raise ConfigurationError(
+                    "LIGHTPANDA_CDP_URL requires a loopback ws:// address with a port"
+                )
+            if self.browser.proxy_server or self.browser.chrome_path:
+                raise ConfigurationError(
+                    "Lightpanda cannot apply Chromium proxy or executable settings"
+                )
+            if (
+                server.login
+                or server.login_viewer
+                or server.logout
+                or server.status
+                or server.import_from_browser
+                or server.claim_profile_root
+            ):
+                raise ConfigurationError(
+                    "Use BROWSER_ENGINE=chromium for profile management"
+                )
         if self.server.transport == "streamable-http":
             self._validate_transport_config()
             self._validate_path_format()

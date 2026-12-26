@@ -133,6 +133,10 @@ class EnvironmentKeys:
     HTTP_PATH = "HTTP_PATH"
     SLOW_MO = "SLOW_MO"
     VIEWPORT = "VIEWPORT"
+    SALES_NAVIGATOR_ENABLED = "SALES_NAVIGATOR_ENABLED"
+    BROWSER_ENGINE = "BROWSER_ENGINE"
+    LIGHTPANDA_CDP_URL = "LIGHTPANDA_CDP_URL"
+    LIGHTPANDA_COOKIE_FILE = "LIGHTPANDA_COOKIE_FILE"
     CHROME_PATH = "CHROME_PATH"
     PROXY_SERVER = "PROXY_SERVER"
     PROXY_USERNAME = "PROXY_USERNAME"
@@ -175,6 +179,7 @@ class EnvironmentKeys:
 # its own variable's literal. Substituted and unsubstituted are then the same
 # string, and nothing downstream can tell them apart.
 _MCPB_PLACEHOLDERS = {
+    EnvironmentKeys.SALES_NAVIGATOR_ENABLED: "${user_config.sales_navigator_enabled}",
     EnvironmentKeys.CHROME_PATH: "${user_config.chrome_path}",
     EnvironmentKeys.PROXY_SERVER: "${user_config.proxy_server}",
     EnvironmentKeys.PROXY_USERNAME: "${user_config.proxy_username}",
@@ -791,6 +796,21 @@ SETTINGS: tuple[Setting, ...] = (
             ),
         ),
         apply=_browser("browser_idle_timeout_seconds"),
+    ),
+    Setting(
+        env=Env(EnvironmentKeys.SALES_NAVIGATOR_ENABLED, _flag, blank="unset"),
+        apply=_server("sales_navigator_enabled"),
+    ),
+    Setting(
+        env=Env(EnvironmentKeys.BROWSER_ENGINE, _text), apply=_server("browser_engine")
+    ),
+    Setting(
+        env=Env(EnvironmentKeys.LIGHTPANDA_CDP_URL, _text),
+        apply=_server("lightpanda_cdp_url"),
+    ),
+    Setting(
+        env=Env(EnvironmentKeys.LIGHTPANDA_COOKIE_FILE, _text),
+        apply=_server("lightpanda_cookie_file"),
     ),
     Setting(
         env=Env(EnvironmentKeys.CHROME_PATH, _text),

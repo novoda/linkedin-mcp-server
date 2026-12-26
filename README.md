@@ -122,9 +122,19 @@ inbox that need a reply.
 | `submit_easy_apply` | Answer an Easy Apply form by label and send it. Every run saves the answers. |
 | `get_feed` | Read recent posts from your home feed, with links to the original posts. |
 | `search_posts` | Search posts by keyword, optionally filtered by recency or content type. |
+| `search_sales_leads` | Search Sales Navigator leads by keyword or filtered URL, one or more pages at a time. |
+| `search_sales_accounts` | Page through Sales Navigator company searches. |
+| `get_sales_alerts` | Read homepage alerts and filter by event type. |
+| `get_sales_activity` | Read recent activity on a Sales Navigator lead or account page. |
+| `get_sales_lead` | Read a Sales Navigator lead URL returned by a search or alert. |
+| `get_inmail_credits` | Read the visible Sales Navigator InMail balance. |
+| `send_inmail` | Preview an InMail or submit once with explicit confirmation. May use a credit. |
 | `get_session_status` | Check your saved login and browser state without opening a browser. |
 | `close_session` | Close the shared browser session without deleting your saved login. |
 | `open_login` | Docker: show the LinkedIn sign-in inside the chat, in clients that show MCP Apps. |
+
+The seven [experimental Sales Navigator tools](docs/sales-navigator.md) require
+an active seat and `SALES_NAVIGATOR_ENABLED=true` in the server environment.
 
 <br/>
 <br/>
@@ -484,6 +494,8 @@ Both run the latest server release. On the first tool call that needs authentica
 <a id="setup-with-docker"></a>
 
 ## Run the LinkedIn MCP Server in Docker
+
+For the experimental Chromium-free setup, see [Lightpanda with native Linux or Docker Compose](docs/lightpanda.md).
 
 <details>
 <summary><strong>I know what I'm doing</strong></summary>

@@ -1,0 +1,26 @@
+name: linkedin-lightpanda
+services:
+  linkedin-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.lightpanda
+    init: true
+    ports:
+      - "127.0.0.1:${LINKEDIN_MCP_HOST_PORT:-8000}:8000"
+    environment:
+      LINKEDIN_MCP_HTTP_TOKEN: ${LINKEDIN_MCP_HTTP_TOKEN:?Set a random MCP bearer token}
+      SALES_NAVIGATOR_ENABLED: ${SALES_NAVIGATOR_ENABLED:-false}
+      LIGHTPANDA_COOKIE_FILE: /run/linkedin-cookies.json
+    volumes:
+      - type: bind
+        source: ${LIGHTPANDA_COOKIE_FILE:-${HOME}/.linkedin-mcp/cookies.json}
+        target: /run/linkedin-cookies.json
+        read_only: true
+        bind:
+          create_host_path: false
+  lightpanda:
+    image: lightpanda/browser:1.0.11@sha256:a289d34334a95307e8143d3925cd1d5fe80c55321d0daac00dafba535147bb8d
+    network_mode: service:linkedin-mcp
+    command: ["/bin/lightpanda", "serve", "--host", "127.0.0.1", "--port", "9222"]
+    environment:
+      LIGHTPANDA_DISABLE_TELEMETRY: "true"

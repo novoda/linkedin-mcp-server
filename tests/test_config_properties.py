@@ -260,6 +260,7 @@ MEANINGS: dict[str, dict[str, object]] = {
     _Keys.LINKEDIN_MCP_ALLOW_UNAUTHENTICATED_HTTP: _ON_OFF,
     _Keys.AUTO_IMPORT_FROM_BROWSER: _ON_OFF,
     _Keys.DAEMON_ENABLED: _ON_OFF,
+    _Keys.SALES_NAVIGATOR_ENABLED: _ON_OFF,
     _Keys.LINKEDIN_MCP_CHECK_FOR_UPDATES: _ON_OFF,
     _Keys.LINKEDIN_TRACE_MODE: {
         "on_error": "on_error",
@@ -366,6 +367,11 @@ CHOICE_PATHS: dict[str, dict[str, Reading]] = {
         _Keys.AUTO_IMPORT_FROM_BROWSER: _through_variable(
             _Keys.AUTO_IMPORT_FROM_BROWSER,
             _field("browser", "auto_import_from_browser"),
+        ),
+    },
+    _Keys.SALES_NAVIGATOR_ENABLED: {
+        _Keys.SALES_NAVIGATOR_ENABLED: _through_variable(
+            _Keys.SALES_NAVIGATOR_ENABLED, _field("server", "sales_navigator_enabled")
         ),
     },
     _Keys.DAEMON_ENABLED: {

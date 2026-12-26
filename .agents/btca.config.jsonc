@@ -5,6 +5,13 @@
   "resources": [
     {
       "type": "git",
+      "name": "lightpanda",
+      "url": "https://github.com/lightpanda-io/browser",
+      "branch": "main",
+      "specialNotes": "Optional Lightpanda CDP server and container."
+    },
+    {
+      "type": "git",
       "name": "fastmcp",
       "url": "https://github.com/jlowin/fastmcp",
       "branch": "main",

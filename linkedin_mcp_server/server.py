@@ -20,6 +20,7 @@ from fastmcp.server.auth.auth import AccessToken, TokenVerifier
 from fastmcp.server.lifespan import lifespan
 
 from linkedin_mcp_server import __version__
+from linkedin_mcp_server import lightpanda
 from linkedin_mcp_server.bootstrap import (
     get_runtime_policy,
     initialize_bootstrap,
@@ -28,6 +29,7 @@ from linkedin_mcp_server.bootstrap import (
     stop_background_browser_setup,
     stop_login,
 )
+from linkedin_mcp_server.config import get_config
 from linkedin_mcp_server.config.schema import DEFAULT_TOOL_TIMEOUT_SECONDS
 from linkedin_mcp_server.drivers.browser import (
     close_browser,
@@ -52,6 +54,7 @@ from linkedin_mcp_server.tools.job import register_job_tools
 from linkedin_mcp_server.tools.messaging import register_messaging_tools
 from linkedin_mcp_server.tools.person import register_person_tools
 from linkedin_mcp_server.tools.post import register_post_tools
+from linkedin_mcp_server.tools.sales import register_sales_tools
 
 if TYPE_CHECKING:
     from linkedin_mcp_server.daemon.discovery import Unanswered
@@ -127,6 +130,12 @@ async def browser_lifespan(app: FastMCP) -> AsyncIterator[dict[str, Any]]:
     """
     del app
     logger.info("LinkedIn MCP Server starting...")
+    if lightpanda.enabled():
+        try:
+            yield {}
+        finally:
+            await lightpanda.session.close()
+        return
     initialize_bootstrap(get_runtime_policy())
     handoff_watch: asyncio.Task[None] | None = None
     try:
@@ -368,6 +377,8 @@ def create_mcp_server(
         register_messaging_tools(mcp, tool_timeout=tool_timeout)
         register_feed_tools(mcp, tool_timeout=tool_timeout)
         register_post_tools(mcp, tool_timeout=tool_timeout)
+        if get_config().server.sales_navigator_enabled:
+            register_sales_tools(mcp, tool_timeout=tool_timeout)
 
         # Inside the gate with the rest, and easy to miss because it is the one
         # tool defined here rather than in a `register_*` call. Left out of the
@@ -382,7 +393,10 @@ def create_mcp_server(
         async def close_session() -> dict[str, Any]:
             """Close the current browser session and clean up resources."""
             try:
-                await close_browser()
+                if lightpanda.enabled():
+                    await lightpanda.session.close()
+                else:
+                    await close_browser()
                 return {
                     "status": "success",
                     "message": "Successfully closed the browser session and cleaned up resources",
@@ -407,6 +421,8 @@ def create_mcp_server(
             requested work rather than adding a status preflight.
             """
             try:
+                if lightpanda.enabled():
+                    return lightpanda.session.status()
                 return session_status()
             except Exception as e:
                 raise_tool_error(e, "get_session_status")  # NoReturn
@@ -416,7 +432,7 @@ def create_mcp_server(
     # of its own to show a view to, and resources are not forwarded, so a proxy
     # could offer the tools but never the page they belong to. Docker always runs
     # Direct.
-    if login_app_offered():
+    if not lightpanda.enabled() and login_app_offered():
         register_login_app(mcp, tool_timeout=tool_timeout)
 
     return mcp

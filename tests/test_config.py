@@ -1670,6 +1670,21 @@ _CASES: dict[str, _Cases] = {
             ),
         )
     },
+    **{
+        key: _Cases(
+            "text", ("server." + key.lower(),), env={None: KEEP, "": KEEP, value: value}
+        )
+        for key, value in (
+            ("BROWSER_ENGINE", "lightpanda"),
+            ("LIGHTPANDA_CDP_URL", "ws://localhost:9223"),
+            ("LIGHTPANDA_COOKIE_FILE", "/tmp/session.json"),
+        )
+    },
+    "SALES_NAVIGATOR_ENABLED": _Cases(
+        "flag",
+        ("server.sales_navigator_enabled",),
+        env={None: KEEP, "": KEEP, " ": KEEP, "true": True, "0": False, "bad": REFUSED},
+    ),
     "CHROME_PATH": _Cases(
         "text",
         ("browser.chrome_path",),

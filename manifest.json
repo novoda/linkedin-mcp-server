@@ -39,6 +39,7 @@
       ],
       "env": {
         "LINKEDIN_MCP_RUNTIME": "mcpb",
+        "SALES_NAVIGATOR_ENABLED": "${user_config.sales_navigator_enabled}",
         "CHROME_PATH": "${user_config.chrome_path}",
         "PROXY_SERVER": "${user_config.proxy_server}",
         "PROXY_USERNAME": "${user_config.proxy_username}",
@@ -48,6 +49,34 @@
     }
   },
   "tools": [
+    {
+      "name": "search_sales_leads",
+      "description": "Optional Sales Navigator tool. Search Sales Navigator leads by keywords or filtered URL and resume by page."
+    },
+    {
+      "name": "search_sales_accounts",
+      "description": "Optional Sales Navigator tool. Search Sales Navigator accounts by keywords or filtered URL and resume by page."
+    },
+    {
+      "name": "get_sales_alerts",
+      "description": "Optional Sales Navigator tool. Read and filter classified homepage alerts."
+    },
+    {
+      "name": "get_sales_activity",
+      "description": "Optional Sales Navigator tool. Read activity for one lead or account, optionally filtered by event type."
+    },
+    {
+      "name": "get_sales_lead",
+      "description": "Optional Sales Navigator tool. Read a lead from its Sales Navigator URL."
+    },
+    {
+      "name": "get_inmail_credits",
+      "description": "Optional Sales Navigator tool. Read a visible Sales Navigator InMail credit balance."
+    },
+    {
+      "name": "send_inmail",
+      "description": "Optional Sales Navigator tool. Preview InMail or submit once with explicit confirmation. May consume a credit."
+    },
     {
       "name": "get_person_profile",
       "description": "Get detailed information from a LinkedIn profile including work history, education, certifications, skills, projects, volunteering, connections, and recent posts"
@@ -166,6 +195,13 @@
     }
   ],
   "user_config": {
+    "sales_navigator_enabled": {
+      "type": "string",
+      "title": "Enable experimental Sales Navigator tools",
+      "description": "Set to true to use search, alerts, lead details and InMail with your Sales Navigator subscription.",
+      "required": false,
+      "default": "false"
+    },
     "chrome_path": {
       "type": "file",
       "title": "Chrome executable",
