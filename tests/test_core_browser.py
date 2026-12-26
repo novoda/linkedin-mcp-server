@@ -912,12 +912,27 @@ async def test_import_cookies_uses_bridge_core_debug_preset(tmp_path, monkeypatc
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("preset", ["auth_minimal", "bridge_core"])
+async def test_import_preserves_sales_navigator_cookie(tmp_path, preset):
+    browser, context = _make_browser_manager(tmp_path)
+    cookie_path = tmp_path / "cookies.json"
+    cookies = [_make_cookie("li_at"), _make_cookie("li_a")]
+    cookie_path.write_text(
+        json.dumps([*cookies, _make_cookie("li_a", domain="notlinkedin.com")])
+    )
+
+    assert await browser.import_cookies(cookie_path, preset_name=preset)
+    context.add_cookies.assert_awaited_once_with(cookies)
+
+
+@pytest.mark.asyncio
 async def test_import_cookies_requires_li_at(tmp_path):
     browser, context = _make_browser_manager(tmp_path)
     cookie_path = tmp_path / "cookies.json"
     cookie_path.write_text(
         json.dumps(
             [
+                _make_cookie("li_a"),
                 _make_cookie("JSESSIONID"),
                 _make_cookie("bcookie"),
             ]
@@ -956,7 +971,7 @@ async def test_import_cookies_preserves_existing_cookies(tmp_path):
 type _Cookie = dict[str, str | bool | int]
 type _CookieKey = tuple[str | bool | int, str | bool | int, str | bool | int]
 
-_IMPORTED_NAMES = ("li_at", "JSESSIONID", "bcookie", "bscookie", "lidc")
+_IMPORTED_NAMES = ("li_at", "li_a", "JSESSIONID", "bcookie", "bscookie", "lidc")
 _OTHER_NAMES = ("timezone", "__cf_bm", "theme", "session")
 _LINKEDIN_DOMAINS = (
     "linkedin.com",

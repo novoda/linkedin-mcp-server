@@ -1037,6 +1037,7 @@ class BrowserManager:
         "bridge_core": frozenset(
             {
                 "li_at",
+                "li_a",
                 "li_rm",
                 "JSESSIONID",
                 "bcookie",
@@ -1052,6 +1053,7 @@ class BrowserManager:
         "auth_minimal": frozenset(
             {
                 "li_at",
+                "li_a",
                 "JSESSIONID",
                 "bcookie",
                 "bscookie",
